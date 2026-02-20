@@ -5,11 +5,12 @@ const appState = {
   selectedShow: null,
   episodes: [],
   searchTerm: "",
+  selectedEpisodeId: null,
   isLoadingShows: true,
   isLoadingEpisodes: false,
   hasError: false,
   fetchCache: {}
-}
+};
 
 const showSelector = document.getElementById('show-selector');
 const episodeSelector = document.getElementById('episode-selector');
@@ -24,30 +25,31 @@ async function fetchAllShows() {
   if (appState.fetchCache[url]) {
     return appState.fetchCache[url];
   }
-}
-try {
-  showLoading('Loading shows...');
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-  const data = await response.json();
-  appState.fetchCache[url] = data;
-  data.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+  try {
+    showLoading('Loading shows...');
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+    const data = await response.json();
+    appState.fetchCache[url] = data;
+    data.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
 
-  appState.allShows = data;
-  appState.isLoadingShows = false;
+    appState.allShows = data;
+    appState.isLoadingShows = false;
 
-  hideLoading();
-  populateShowSelector();
-} catch (error) {
-  console.error('Error fetching shows:', error);
-  appState.hasError = true;
-  showError();
+    hideLoading();
+    populateShowSelector();
+  } catch (error) {
+    console.error('Error fetching shows:', error);
+    appState.hasError = true;
+    showError();
+  }
 }
 
 async function fetchEpisodesForShow(showId) {
   const url = `https://api.tvmaze.com/shows/${showId}/episodes`;
 
   if (appState.fetchCache[url]) {
+    console.log('Using cached episodes for show', showId);
     appState.episodes = appState.fetchCache[url];
     populateEpisodeSelector();
     render();
@@ -85,12 +87,12 @@ function populateEpisodeSelector() {
   episodeSelector.innerHTML = '<option value="">-- Select Episode --</option>';
 
   appState.episodes.forEach((episode) => {
-    const option =document.createElement('option');
+    const option = document.createElement('option');
     option.value = episode.id;
     const code = formatEpisodeCode(episode.season, episode.number);
     option.textContent = `${code} - ${episode.name}`;
     episodeSelector.appendChild(option);
-  })
+  });
 }
 
 function formatEpisodeCode(season, number) {
@@ -108,8 +110,8 @@ function hideLoading() {
 }
 
 function showError() {
-  loadingMessage.textContent = message;
-  loadingMessage.style.display = 'block';
+  loadingMessage.style.display = 'none';
+  errorMessage.style.display = 'block';
 }
 
 function render() {
@@ -119,20 +121,22 @@ function render() {
     return;
   }
   episodeContainer.innerHTML = '';
+  
   let episodesToShow = appState.episodes;
   if (appState.selectedEpisodeId) {
     episodesToShow = appState.episodes.filter(ep => ep.id === appState.selectedEpisodeId);
   }
   else if (appState.searchTerm) {
     const term = appState.searchTerm.toLowerCase();
-    episodesToShow = appState.episodes.filter(ep => ep.name. toLowerCase.includes(term) || 
-  ep.summary.toLowerCase().includes(term);
+    episodesToShow = appState.episodes.filter(ep => ep.name.toLowerCase().includes(term) || ep.summary.toLowerCase().includes(term)
+    );
   }
-  document.getElementById('root').textContent = `Displaying ${episodesToShow.length}/${appState.episodes.length}episodes`;
+  
+  document.getElementById('root').textContent = `Displaying ${episodesToShow.length}/${appState.episodes.length} episodes`;
   episodesToShow.forEach((episode) => {
     const li = createEpisodeCard(episode);
     episodeContainer.appendChild(li);
-  })
+  });
 }
 
 function createEpisodeCard(episode) {
@@ -140,9 +144,9 @@ function createEpisodeCard(episode) {
   const h3 = document.createElement('h3');
   h3.textContent = `${episode.name} - ${formatEpisodeCode(episode.season, episode.number)}`;
   const img = document.createElement('img');
-  img.src = episode.image.medium;
+  img.src = episode.image?.medium || 'https://via.placeholder.com/...';
   img.alt = episode.name;
-  const p = document. createElement('p');
+  const p = document.createElement('p');
   p.innerHTML = episode.summary || 'No summary available.';
 
   li.appendChild(h3);
@@ -165,7 +169,7 @@ function handleShowSelection(event) {
   searchInput.value = '';
   episodeSelector.value = '';
   appState.searchTerm = '';
-  appState.selectedEpisodeId = '';
+  appState.selectedEpisodeId = null;
 
   fetchEpisodesForShow(showId);
 }
@@ -180,6 +184,8 @@ function handleSearch(event) {
 function handleEpisodeSelection(event) {
   const episodeId = event.target.value;
   if (episodeId === "") {
+    appState.selectedEpisodeId = null;
+  } else {
     appState.selectedEpisodeId = parseInt(episodeId);
     searchInput.value = '';
     appState.searchTerm = '';
