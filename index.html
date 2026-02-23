@@ -9,11 +9,29 @@
   </head>
 
   <body>
-    <div id="root">
+    <div id="message-container">
+      <p id="loading-message">Loading shows...</p>
+      <p id="error-message" style="display: none; color: red;">
+        Error loading data. Please try again later.
+      </p>
     </div>
+   
+    <div class="controls-container">
+      <select id="show-selector">
+         <option value="">Loading shows...</option>
+      </select>
+      
+      <select id="episode-selector">
+        <option value="">Select an episode...</option>
+      </select>
+
+      <input type="text" id="search-input" placeholder="Search episodes..." />
+      <div id="root">Displaying 0 episode(s)</div>
+    </div>
+    
+ 
     <ul id="episodes-0-100"></ul>
     <!-- Loads a provided function called getAllEpisodes() which returns all episodes -->
-    <script src="episodes.js"></script>
 
     <!-- Loads YOUR javascript code -->
     <script src="script.js"></script>
